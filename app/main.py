@@ -39,8 +39,9 @@ def list_tickets(
     db: DbSession,
     status: models.TicketStatus | None = None,
     priority: models.TicketPriority | None = None,
+    q: str | None = None,
 ) -> list[models.Ticket]:
-    return services.list_tickets(db, status=status, priority=priority)
+    return services.list_tickets(db, status=status, priority=priority, q=q)
 
 
 @app.get("/tickets/{ticket_id}", response_model=schemas.TicketRead)
@@ -69,6 +70,31 @@ def update_ticket(
 
     try:
         return services.update_ticket(db, ticket, payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.patch("/tickets/{ticket_id}/status", response_model=schemas.TicketRead)
+def update_ticket_status(
+    ticket_id: int,
+    payload: schemas.TicketUpdate,
+    db: DbSession,
+) -> models.Ticket:
+    if payload.model_fields_set != {"status"} or payload.status is None:
+        raise HTTPException(
+            status_code=422,
+            detail="status eremua bakarrik eta nahitaez bidali behar da",
+        )
+
+    ticket = services.get_ticket(db, ticket_id)
+    if ticket is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Ticket ez da aurkitu",
+        )
+
+    try:
+        return services.update_ticket_status(db, ticket, payload.status)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

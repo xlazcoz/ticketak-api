@@ -45,12 +45,22 @@ def list_tickets(
     db: Session,
     status: models.TicketStatus | None = None,
     priority: models.TicketPriority | None = None,
+    q: str | None = None,
 ) -> list[models.Ticket]:
     stmt = select(models.Ticket).order_by(models.Ticket.id)
     if status is not None:
         stmt = stmt.where(models.Ticket.status == status)
     if priority is not None:
         stmt = stmt.where(models.Ticket.priority == priority)
+    if q is not None and (query := q.strip()):
+        escaped_query = (
+            query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        )
+        pattern = f"%{escaped_query}%"
+        stmt = stmt.where(
+            models.Ticket.title.ilike(pattern, escape="\\")
+            | models.Ticket.description.ilike(pattern, escape="\\")
+        )
     return list(db.scalars(stmt).all())
 
 
@@ -74,6 +84,23 @@ def update_ticket(
     for field, value in updates.items():
         setattr(ticket, field, value)
 
+    db.commit()
+    db.refresh(ticket)
+    return ticket
+
+
+def update_ticket_status(
+    db: Session,
+    ticket: models.Ticket,
+    new_status: models.TicketStatus,
+) -> models.Ticket:
+    if not (
+        ticket.status == models.TicketStatus.open
+        and new_status == models.TicketStatus.closed
+    ):
+        validate_status_transition(ticket.status, new_status)
+
+    ticket.status = new_status
     db.commit()
     db.refresh(ticket)
     return ticket

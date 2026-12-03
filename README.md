@@ -19,6 +19,7 @@ uvicorn app.main:app --reload
 ```
 
 - APIa: <http://127.0.0.1:8000>
+- Ticketak kudeatzeko interfazea: <http://127.0.0.1:8000/>
 - Dokumentazio interaktiboa: <http://127.0.0.1:8000/docs>
 - Osasun-egiaztapena: <http://127.0.0.1:8000/health>
 
@@ -26,11 +27,13 @@ uvicorn app.main:app --reload
 
 | Metodoa | Bidea | Deskribapena |
 |---|---|---|
+| `GET` | `/` | Ticketak kudeatzeko web interfazea |
 | `GET` | `/health` | Zerbitzuaren egoera |
 | `POST` | `/tickets` | Ticket berria sortu (`201`) |
-| `GET` | `/tickets?status=&priority=` | Ticketak zerrendatu eta iragazi |
+| `GET` | `/tickets?q=&status=&priority=` | Ticketak bilatu, zerrendatu eta iragazi |
 | `GET` | `/tickets/{id}` | Ticket bat lortu (`404` ez bada) |
 | `PATCH` | `/tickets/{id}` | Eremu batzuk eguneratu |
+| `PATCH` | `/tickets/{id}/status` | Egoera eguneratu |
 | `DELETE` | `/tickets/{id}` | Ticket-a ezabatu (`204`) |
 
 ### Adibidea
@@ -56,6 +59,7 @@ curl "http://127.0.0.1:8000/tickets?status=open&priority=urgent"
 | Unetik | Nora | Baimenduta |
 |---|---|---|
 | `open` | `in_progress` | Bai |
+| `open` | `closed` | Bai (`/tickets/{id}/status` bidez) |
 | `in_progress` | `blocked` | Bai |
 | `in_progress` | `closed` | Bai |
 | `blocked` | `in_progress` | Bai |

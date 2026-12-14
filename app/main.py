@@ -48,8 +48,10 @@ def list_tickets(
     db: DbSession,
     status: models.TicketStatus | None = None,
     priority: models.TicketPriority | None = None,
+    tag: str | None = None,
 ) -> list[models.Ticket]:
-    return services.list_tickets(db, status=status, priority=priority)
+    """Ticketak zerrendatu; aukeran egoera, lehentasun eta etiketa bidez iragazita."""
+    return services.list_tickets(db, status=status, priority=priority, tag=tag)
 
 
 @app.get("/search/tickets", response_model=list[schemas.TicketRead])
@@ -59,6 +61,7 @@ def search_tickets(q: str, db: DbSession) -> list[models.Ticket]:
 
 @app.get("/tickets/{ticket_id}", response_model=schemas.TicketRead)
 def get_ticket(ticket_id: int, db: DbSession) -> models.Ticket:
+    """Ticket bat itzuli id-aren arabera; ez badago, 404."""
     ticket = services.get_ticket(db, ticket_id)
     if ticket is None:
         raise HTTPException(

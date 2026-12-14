@@ -45,13 +45,25 @@ def list_tickets(
     db: Session,
     status: models.TicketStatus | None = None,
     priority: models.TicketPriority | None = None,
+    tag: str | None = None,
 ) -> list[models.Ticket]:
+    """Ticketak zerrendatu; aukeran egoera, lehentasun eta etiketa bidez iragazita."""
+
     stmt = select(models.Ticket).order_by(models.Ticket.id)
     if status is not None:
         stmt = stmt.where(models.Ticket.status == status)
     if priority is not None:
         stmt = stmt.where(models.Ticket.priority == priority)
-    return list(db.scalars(stmt).all())
+
+    tickets = list(db.scalars(stmt).all())
+
+    if tag is not None:
+        # Etiketak JSONean gordetzen dira; SQLite-n JSON iragazketa mugatua da,
+        # beraz iragazkia memorian egiten da (normalizatuta: minuskulaz eta strip).
+        wanted = tag.strip().lower()
+        tickets = [ticket for ticket in tickets if wanted in ticket.tags]
+
+    return tickets
 
 
 def search_tickets(db: Session, term: str) -> list[models.Ticket]:
@@ -61,6 +73,7 @@ def search_tickets(db: Session, term: str) -> list[models.Ticket]:
 
 
 def get_ticket(db: Session, ticket_id: int) -> models.Ticket | None:
+    """Ticket bat lortu id-aren arabera; ez badago, None itzuli."""
     return db.get(models.Ticket, ticket_id)
 
 
@@ -69,7 +82,7 @@ def update_ticket(
 ) -> models.Ticket:
     updates = data.model_dump(exclude_unset=True)
 
-    for field in ("title", "description", "status", "priority"):
+    for field in ("title", "description", "status", "priority", "tags"):
         if field in updates and updates[field] is None:
             raise ValueError(f"{field} eremua ezin da null izan")
 
@@ -89,5 +102,5 @@ def delete_ticket(db: Session, ticket: models.Ticket) -> None:
     try:
         db.delete(ticket)
         db.commit()
-    except:
+    except Exception:
         db.rollback()

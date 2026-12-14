@@ -2,7 +2,7 @@
 
 Laguntza-txartelen kudeaketarako API didaktikoa: **FastAPI + SQLite + pytest**.
 
-Proiektu hau DAW 2. mailako AA tailerrerako starter repo-a da. Baseline-ak ticketen CRUD-a, egoera-aldaketak eta iragazketak lantzen ditu. **Etiketak (tags) ez daude** baseline honetan.
+Proiektu hau DAW 2. mailako AA tailerrerako starter repo-a da. Baseline-ak ticketen CRUD-a, egoera-aldaketak, iragazketak eta etiketak (tags) lantzen ditu.
 
 ## Azkar hasteko
 
@@ -30,7 +30,7 @@ uvicorn app.main:app --reload
 | `GET` | `/` | Ticketak kudeatzeko web interfazea |
 | `GET` | `/health` | Zerbitzuaren egoera |
 | `POST` | `/tickets` | Ticket berria sortu (`201`) |
-| `GET` | `/tickets?q=&status=&priority=` | Ticketak bilatu, zerrendatu eta iragazi |
+| `GET` | `/tickets?tag=&status=&priority=` | Ticketak zerrendatu eta iragazi |
 | `GET` | `/tickets/{id}` | Ticket bat lortu (`404` ez bada) |
 | `PATCH` | `/tickets/{id}` | Eremu batzuk eguneratu |
 | `PATCH` | `/tickets/{id}/status` | Egoera eguneratu |
@@ -46,13 +46,42 @@ curl -X POST http://127.0.0.1:8000/tickets \
     "description": "Ordainketa egitean errore orokorra itzultzen da.",
     "status": "open",
     "priority": "urgent",
-    "assignee": "ane"
+    "assignee": "ane",
+    "tags": ["api", "bug"]
   }'
 ```
 
 ```bash
 curl "http://127.0.0.1:8000/tickets?status=open&priority=urgent"
 ```
+
+```bash
+curl "http://127.0.0.1:8000/tickets?tag=BUG&status=open"
+```
+
+```bash
+curl http://127.0.0.1:8000/tickets/1
+```
+
+Ticket-a existitzen ez bada, `404` kodea eta `{"detail": "Ticket ez da aurkitu"}` mezuak itzuliko dira.
+
+## Etiketak (tags)
+
+Ticket bakoitzak `tags` zerrenda bat du (`[]` lehenetsita).
+
+- Gehienez **5 etiketa** ticketeko.
+- Etiketa bakoitzak **1-30 karaktere** izan behar ditu.
+- **Minuskulaz** normalizatzen dira eta inguruko zuriuneak kentzen zaizkie (`" Bug "` → `"bug"`).
+- **Bikoiztuak deduplikatu** egiten dira, ordena mantenduz: `["bug", "BUG"]` → `["bug"]`.
+- Arau hauetako bat betetzen ez bada, APIak `422` itzultzen du.
+
+`PATCH /tickets/{id}` bidez:
+
+- `tags` eremua **bidaltzen ez bada**, etiketak ez dira aldatzen.
+- `tags` bidaltzen bada, **zerrenda osoa ordezkatzen da** (`{"tags": []}` etiketak garbitzeko).
+- `{"tags": null}` → `422`.
+
+`GET /tickets?tag=...` iragazkiak etiketa normalizatzen du (`?tag=BUG` → `bug`) eta `status` eta `priority` iragazkiekin konbina daiteke.
 
 ## Egoera-aldaketak
 
@@ -81,6 +110,8 @@ ticketak-api/
 ├── tests/
 │   ├── conftest.py
 │   ├── test_tickets.py
+│   ├── test_get_ticket.py
+│   ├── test_tags.py
 │   └── test_services.py
 ├── seed.py
 ├── AGENTS.md
@@ -104,6 +135,6 @@ python seed.py --reset  # datu-basea ezabatu eta berriz sortu
 
 ## Oharrak
 
-- Baseline-an **ez dago etiketarik**.
+- Etiketak (`tags`) baseline honetan sartuta daude: `python seed.py --reset` exekutatu lehendik dagoen `tickets.db` fitxategia egokitzeko.
 - Datu guztiak sintetikoak dira. Ez erabili bezero errealen daturik.
 - `AGENTS.md` fitxategiak agentearentzako arauak ditu.

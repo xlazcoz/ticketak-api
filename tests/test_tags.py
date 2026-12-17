@@ -123,6 +123,15 @@ def test_list_filters_by_tag_normalized(client):
     assert [ticket["title"] for ticket in response.json()] == ["Bug bat"]
 
 
+def test_list_returns_empty_for_unknown_tag(client):
+    client.post("/tickets", json=payload(tags=["bug"]))
+
+    response = client.get("/tickets?tag=noexiste")
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
 def test_list_combines_tag_with_status_and_priority(client):
     client.post(
         "/tickets",
